@@ -11,10 +11,6 @@
     "./schema": {
       "types": "./dist/schema.d.ts",
       "import": "./dist/schema.js"
-    },
-    "./seed": {
-      "types": "./dist/seed.d.ts",
-      "import": "./dist/seed.js"
     }
   },
   "scripts": {
@@ -25,8 +21,7 @@
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push",
-    "db:seed": "tsx src/seed.ts"
+    "db:push": "drizzle-kit push"
   },
   "dependencies": {
     "@repo/contracts": "workspace:*",
@@ -37,7 +32,6 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^22.0.0",
     "drizzle-kit": "^0.31.0",
-    "tsx": "^4.19.0",
     "typescript": "^7.0.2"
   }
 }

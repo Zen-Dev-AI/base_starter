@@ -4,8 +4,7 @@ import {
   TodoResponseSchema,
 } from '@repo/contracts/todos';
 import { expect, test } from '../fixtures/db.fixture.js';
-
-const API_URL = process.env.API_URL ?? 'http://localhost:3001';
+import { API_URL } from '../setup/env.js';
 
 test.describe('Todos CRUD vertical slice', () => {
   test.beforeEach(async ({ resetDb }) => {

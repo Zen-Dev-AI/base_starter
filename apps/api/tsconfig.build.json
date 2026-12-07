@@ -4,5 +4,11 @@
     "rootDir": "./src"
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/*.factory.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-dev",
+    "**/*.spec.ts",
+    "**/*.factory.ts"
+  ]
 }

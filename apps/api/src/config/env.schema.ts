@@ -8,7 +8,7 @@ export const EnvSchema = z.object({
   DATABASE_URL: z
     .string()
     .min(1)
-    .default('postgresql://postgres:postgres@localhost:5432/app_db'),
+    .default('postgresql://postgres:postgres@localhost:5433/app_db'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
 });
 

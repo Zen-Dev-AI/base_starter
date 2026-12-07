@@ -18,7 +18,6 @@
     "db:generate": "pnpm --filter @repo/db db:generate",
     "db:migrate": "pnpm --filter @repo/db db:migrate",
     "db:push": "pnpm --filter @repo/db db:push",
-    "db:seed": "pnpm --filter @repo/db db:seed",
     "test:e2e": "pnpm --filter @repo/e2e test:e2e"
   },
   "devDependencies": {

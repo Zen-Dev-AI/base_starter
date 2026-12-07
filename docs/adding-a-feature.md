@@ -30,14 +30,18 @@ Use the **Todos CRUD** implementation as a reference template whenever you add a
 
 ## Step 4: Build Frontend Data Layer & UI (`apps/web`)
 
-1. Create `apps/web/src/lib/<entity>.ts`:
+1. Create `apps/web/src/api/<entity>.ts`:
+   - Call the shared ky instance (`api` from `./client`) and parse each response with its `@repo/contracts` schema (e.g. `TodoResponseSchema.parse(await api.get('todos').json())`).
    - Define a query key factory (e.g. `todoKeys`) and `queryOptions(...)` helper for TanStack Query.
-   - Wrap API calls with `apiRequest()` from `~/lib/api-client`, passing `bodySchema` and `responseSchema` from `@repo/contracts`.
-   - Reference: `apps/web/src/lib/todos.ts`
-2. Create a route in `apps/web/src/routes/<entity>.tsx`:
+   - Reference: `apps/web/src/api/todos.ts`
+2. Create the page folder `apps/web/src/pages/<entity>/`:
+   - `index.tsx` holds the route (`createFileRoute('/<entity>/')`) and the page component.
+   - Components used only by this page go in `pages/<entity>/components/`, and other page-only code in `hooks/` or `lib/`. The route generator skips those three folder names.
    - Use `useQuery` / `useMutation` + `queryClient.invalidateQueries(...)` for server state.
    - Use `useForm` from `@tanstack/react-form` with Zod v4 Standard Schema validation (`validators: { onSubmit: ... }`) for create/edit forms.
-   - Reference: `apps/web/src/routes/todos.tsx`
+   - Build UI from shadcn primitives in `~/components/ui` (add more with `pnpm dlx shadcn@latest add <name>` from `apps/web`, then `pnpm format`).
+   - Reference: `apps/web/src/pages/todos/`
+3. Components shared by more than one page go in `apps/web/src/components/`. Add a nav link in `components/layouts/app-layout.tsx`.
 
 ## Step 5: Add Playwright E2E Tests (`apps/e2e`)
 

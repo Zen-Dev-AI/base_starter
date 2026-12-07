@@ -7,6 +7,6 @@ export default defineConfig({
   dbCredentials: {
     url:
       process.env.DATABASE_URL ??
-      'postgresql://postgres:postgres@localhost:5432/app_db',
+      'postgresql://postgres:postgres@localhost:5433/app_db',
   },
 });

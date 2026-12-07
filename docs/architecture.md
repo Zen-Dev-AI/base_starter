@@ -8,11 +8,11 @@ All workspaces use ESM (`"type": "module"`) and link internal packages via pnpm'
 .
 ├── apps/
 │   ├── api/                 # @repo/api — NestJS 12 REST API (plain tsc 7 build + Vitest 4)
-│   ├── web/                 # @repo/web — TanStack Start (Vite 8, React 19, Tailwind v4, Devtools, Query, Form)
+│   ├── web/                 # @repo/web — TanStack Start SPA (Vite 8, React 19, Tailwind v4, Devtools, Query, Form)
 │   └── e2e/                 # @repo/e2e — Playwright E2E & contract tests
 ├── packages/
 │   ├── contracts/           # @repo/contracts — Zod v4 schemas & inferred TS types
-│   ├── db/                  # @repo/db — Drizzle ORM schema, client, migrations, seed
+│   ├── db/                  # @repo/db — Drizzle ORM schema, client, migrations
 │   └── typescript-config/   # @repo/typescript-config — Shared tsconfig presets
 ├── docs/                    # Project documentation
 ├── docker-compose.yml       # Local PostgreSQL 16
@@ -54,8 +54,17 @@ The workspace uses **TypeScript 7** (the native `tsc`). Since TypeScript 6, `@ty
 `apps/api` builds with plain `tsc` rather than `@nestjs/cli`, because the Nest CLI depends on the TypeScript JavaScript API, which TypeScript 7 no longer ships.
 
 - `build`: cleans `dist/`, then `tsc -p tsconfig.build.json`.
-- `dev`: runs one build, then `tsc --watch` and `node --watch dist/main.js` in parallel. A source edit recompiles incrementally and restarts the server.
+- `dev`: compiles once into `dist-dev/`, then runs `tsc --watch` and `node --watch dist-dev/main.js` in parallel. A source edit recompiles incrementally and restarts the server. Dev uses its own output folder so running `build` (which deletes `dist/`) never pulls files out from under a running dev server.
 - `start`: `node dist/main.js`.
+
+### Web app (SPA mode)
+
+`apps/web` runs TanStack Start in SPA mode (`spa.enabled` in `apps/web/vite.config.ts`). Nothing is rendered on the server:
+
+- `build` prerenders one HTML shell (the root layout with an empty page area) to `dist/client/index.html`; the router renders pages in the browser.
+- Deploy `dist/client` to any static host, with a fallback that serves `index.html` for unknown paths.
+- The browser calls the API directly at `VITE_API_URL`, so `CORS_ORIGIN` on the API must match the web origin.
+- Don't use `process.env`, route `loader`s that expect server data, or server functions in `apps/web`: there is no server at runtime.
 
 ## Turborepo Task Pipeline
 
@@ -72,7 +81,7 @@ Defined in `turbo.json`:
    - `ZodValidationPipe` and `ZodSerializerInterceptor` are registered globally in `AppModule`.
    - Route handlers decorated with `@ZodSerializerDto(...)` enforce response shapes at runtime.
 3. **Frontend validation & typed HTTP (`@repo/web`)**:
-   - `src/lib/api-client.ts` wraps `ky` with `apiRequest()`, validating outgoing `body`/`query` and parsing incoming JSON responses against `@repo/contracts` schemas.
+   - `src/api/client.ts` exports one shared `ky` instance whose error hook surfaces the API's error `message`. Each `src/api/<entity>.ts` module parses responses against `@repo/contracts` schemas; request bodies are typed by the contracts and validated by the API.
    - TanStack Form consumes Zod v4 schemas directly via Standard Schema validation.
 4. **E2E verification (`@repo/e2e`)**:
    - Playwright tests parse API responses directly with `@repo/contracts` schemas to catch contract drift.

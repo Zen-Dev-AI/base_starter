@@ -36,11 +36,13 @@ Copy-Item apps/web/.env.example apps/web/.env
 
 | Service                          | Default URL             | Configured By                                       |
 | -------------------------------- | ----------------------- | --------------------------------------------------- |
-| PostgreSQL                       | `localhost:5432`        | `POSTGRES_PORT`, `DATABASE_URL`                     |
+| PostgreSQL                       | `localhost:5433`        | `POSTGRES_PORT`, `DATABASE_URL`                     |
 | NestJS API (`@repo/api`)         | `http://localhost:3001` | `API_PORT`                                          |
 | TanStack Start Web (`@repo/web`) | `http://localhost:3000` | Vite dev/preview server (`apps/web/vite.config.ts`) |
 
-> **Important:** Keep `CORS_ORIGIN`, `VITE_API_URL`, `API_URL`, and the URL you open in your browser on the same hostname (`localhost`, not mixing `localhost` and `127.0.0.1`), otherwise `SameSite=Lax` auth cookies will not be sent across requests.
+> The Docker PostgreSQL container is published on host port **5433**, not 5432, so it never collides with a natively installed PostgreSQL (which usually owns 5432). Inside the container it still listens on 5432.
+
+> **Important:** The web app is an SPA, so the browser calls the API directly at `VITE_API_URL`. `CORS_ORIGIN` must match the exact origin you open the web app on (`http://localhost:3000`, not `http://127.0.0.1:3000`), or the API will reject its requests.
 
 ---
 
@@ -58,18 +60,12 @@ Check container status and wait until it reports `(healthy)`:
 docker compose ps
 ```
 
-### Applying Migrations & Seeding
+### Applying Migrations
 
 Run pending Drizzle migrations from the repository root:
 
 ```bash
 pnpm db:migrate
-```
-
-Run the optional seed script:
-
-```bash
-pnpm db:seed
 ```
 
 ### Inspecting or Resetting the Database
@@ -112,7 +108,7 @@ What happens under the hood:
 1. Turborepo runs `^build` first, compiling `@repo/contracts` and `@repo/db` to `dist/`.
 2. All workspace `dev` tasks start in parallel via Turborepo's TUI:
    - `@repo/contracts` and `@repo/db` run `tsc --watch` so contract/schema changes recompile automatically.
-   - `@repo/api` runs `tsx watch src/main.ts` on `http://localhost:3001`.
+   - `@repo/api` compiles into `dist-dev/` and runs `tsc --watch` plus `node --watch dist-dev/main.js` on `http://localhost:3001`.
    - `@repo/web` runs `vite dev --port 3000` on `http://localhost:3000`.
 
 ### Run Individual Workspaces
@@ -144,7 +140,7 @@ Then start the built servers in two terminals:
 # Terminal A — Compiled NestJS API (node dist/main.js)
 pnpm --filter @repo/api start
 
-# Terminal B — Built TanStack Start preview server
+# Terminal B — Preview of the built SPA (serves apps/web/dist/client)
 pnpm --filter @repo/web start
 ```
 
@@ -169,14 +165,13 @@ pnpm --filter @repo/web start
    ```bash
    pnpm --filter @repo/e2e exec playwright install chromium
    ```
-2. Ensure Postgres is running and migrated (`docker compose up -d` and `pnpm db:migrate`).
-3. Build and run the suite:
+2. Ensure Postgres is running (`docker compose up -d`) and shared packages are built (`pnpm build`).
+3. Run the suite:
    ```bash
-   pnpm build
    pnpm test:e2e
    ```
 
-> **Note:** Outside CI, `playwright.config.ts` sets `reuseExistingServer: true`. If `@repo/api` (`:3001`) and `@repo/web` (`:3000`) are already running, Playwright reuses them; otherwise it starts both automatically. Keep in mind that each E2E test truncates `todos`, `refresh_tokens`, and `users` in your local database.
+> **Note:** The suite never touches your dev servers or dev data. It creates and migrates its own database (`app_db_test`), and starts its own API on `:3101` and web app on `:3100`, so it can run while `pnpm dev` is up. Each test truncates `todos` in `app_db_test` only.
 
 For interactive debugging with Playwright's UI runner:
 
@@ -188,11 +183,9 @@ pnpm --filter @repo/e2e test:e2e:ui
 
 ## 6. Troubleshooting
 
-| Symptom                                                                         | Cause & Fix                                                                                                                                             |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ECONNREFUSED 127.0.0.1:5432`                                                   | PostgreSQL container is not running. Run `docker compose up -d` and verify `docker compose ps`.                                                         |
-| `relation "users" does not exist` or `relation "todos" does not exist`          | Migrations haven't been applied yet. Run `pnpm db:migrate`.                                                                                             |
-| Port `3000`, `3001`, or `5432` already in use                                   | Stop the conflicting local process, or change `POSTGRES_PORT` / `API_PORT` in your `.env` files (and update `DATABASE_URL`, `VITE_API_URL`, `API_URL`). |
-| Logged out immediately after refresh on `/dashboard`                            | Check that `CORS_ORIGIN=http://localhost:3000` in `apps/api/.env` and that you are visiting `http://localhost:3000` (not `127.0.0.1:3000`).             |
-| `argon2` native binding error after changing Node version                       | Rebuild the native module with `pnpm rebuild argon2`.                                                                                                   |
-| TypeScript complains about missing exports from `@repo/contracts` or `@repo/db` | Clean and rebuild workspace outputs: `pnpm clean && pnpm build`.                                                                                        |
+| Symptom                                                                         | Cause & Fix                                                                                                                                                 |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ECONNREFUSED 127.0.0.1:5433`                                                   | PostgreSQL container is not running. Run `docker compose up -d` and verify `docker compose ps`.                                                             |
+| `relation "todos" does not exist`                                               | Migrations haven't been applied yet. Run `pnpm db:migrate`.                                                                                                 |
+| Port `3000`, `3001`, or `5433` already in use                                   | Stop the conflicting local process, or change `POSTGRES_PORT` / `API_PORT` in your `.env` files (and update `DATABASE_URL`, `VITE_API_URL`, `CORS_ORIGIN`). |
+| TypeScript complains about missing exports from `@repo/contracts` or `@repo/db` | Clean and rebuild workspace outputs: `pnpm clean && pnpm build`.                                                                                            |

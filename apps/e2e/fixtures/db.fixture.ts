@@ -1,5 +1,6 @@
 import { test as base } from '@playwright/test';
 import { createDb, type Database, sql } from '@repo/db';
+import { TEST_DATABASE_URL } from '../setup/env.js';
 
 export interface DbFixtures {
   db: Database;
@@ -9,10 +10,7 @@ export interface DbFixtures {
 export const test = base.extend<DbFixtures>({
   // oxlint-disable-next-line no-empty-pattern
   db: async ({}, use) => {
-    const connectionString =
-      process.env.DATABASE_URL ??
-      'postgresql://postgres:postgres@localhost:5432/app_db';
-    const connection = createDb(connectionString);
+    const connection = createDb(TEST_DATABASE_URL);
     try {
       await use(connection.db);
     } finally {

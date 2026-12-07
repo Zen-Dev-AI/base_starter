@@ -6,6 +6,7 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     "**/dist/**",
+    "**/dist-dev/**",
     "**/.output/**",
     "**/.tanstack/**",
     "**/routeTree.gen.ts",

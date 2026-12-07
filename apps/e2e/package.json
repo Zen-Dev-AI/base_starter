@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit",
-    "lint": "oxlint --config ../../.oxlintrc.json --type-aware fixtures tests",
+    "lint": "oxlint --config ../../.oxlintrc.json --type-aware fixtures setup tests",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
