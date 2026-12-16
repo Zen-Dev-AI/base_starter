@@ -20,10 +20,11 @@ Use the **Todos CRUD** implementation as a reference template whenever you add a
 
 ## Step 3: Implement NestJS Module (`apps/api`)
 
-1. Create `apps/api/src/<entity>/dto/<entity>.dto.ts` wrapping your `@repo/contracts` schemas with `createZodDto()`.
-2. Create `<entity>.service.ts` injecting `@Inject(DRIZZLE_DB) private readonly db: Database` and serializing `Date` columns with `.toISOString()`.
-3. Create `<entity>.controller.ts` with `@ZodSerializerDto(...)` on each handler.
-4. Register `<Entity>Module` in `apps/api/src/app.module.ts`.
+1. Create `<entity>.service.ts` injecting `@Inject(DRIZZLE_DB) private readonly db: Database` and serializing `Date` columns with `.toISOString()`.
+2. Create `<entity>.controller.ts`. Import the schemas and `z.infer` types straight from `@repo/contracts` (no DTO classes):
+   - Put the request schema on each input: `@Body({ schema: Create<Entity>RequestSchema }) body: Create<Entity>Request` (same for `@Query`/`@Param`). Route ids can use `@Param('id', ParseUUIDPipe)` instead.
+   - Put `@SerializeOptions({ schema: <Entity>ResponseSchema })` on each handler.
+3. Register `<Entity>Module` in `apps/api/src/app.module.ts`. `route-schemas.spec.ts` will fail if any input is left without a schema.
    - Reference: `apps/api/src/todos/`
 
 > **Reminder:** Always use `.js` extensions on relative imports in `apps/api`, and avoid `import type` for classes injected via NestJS constructor DI.

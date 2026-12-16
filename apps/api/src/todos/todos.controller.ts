@@ -7,15 +7,20 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  SerializeOptions,
 } from '@nestjs/common';
-import { ZodSerializerDto } from 'nestjs-zod';
 import {
-  CreateTodoDto,
-  DeleteTodoResponseDto,
-  TodoListResponseDto,
-  TodoResponseDto,
-  UpdateTodoDto,
-} from './dto/todo.dto.js';
+  type CreateTodoRequest,
+  CreateTodoRequestSchema,
+  type DeleteTodoResponse,
+  DeleteTodoResponseSchema,
+  type TodoListResponse,
+  TodoListResponseSchema,
+  type TodoResponse,
+  TodoResponseSchema,
+  type UpdateTodoRequest,
+  UpdateTodoRequestSchema,
+} from '@repo/contracts/todos';
 import { TodosService } from './todos.service.js';
 
 @Controller('todos')
@@ -23,39 +28,39 @@ export class TodosController {
   constructor(private readonly todosService: TodosService) {}
 
   @Get()
-  @ZodSerializerDto(TodoListResponseDto)
-  async list(): Promise<TodoListResponseDto> {
+  @SerializeOptions({ schema: TodoListResponseSchema })
+  async list(): Promise<TodoListResponse> {
     return this.todosService.list();
   }
 
   @Get(':id')
-  @ZodSerializerDto(TodoResponseDto)
-  async getById(
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<TodoResponseDto> {
+  @SerializeOptions({ schema: TodoResponseSchema })
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<TodoResponse> {
     return this.todosService.getById(id);
   }
 
   @Post()
-  @ZodSerializerDto(TodoResponseDto)
-  async create(@Body() dto: CreateTodoDto): Promise<TodoResponseDto> {
-    return this.todosService.create(dto);
+  @SerializeOptions({ schema: TodoResponseSchema })
+  async create(
+    @Body({ schema: CreateTodoRequestSchema }) body: CreateTodoRequest,
+  ): Promise<TodoResponse> {
+    return this.todosService.create(body);
   }
 
   @Patch(':id')
-  @ZodSerializerDto(TodoResponseDto)
+  @SerializeOptions({ schema: TodoResponseSchema })
   async update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateTodoDto,
-  ): Promise<TodoResponseDto> {
-    return this.todosService.update(id, dto);
+    @Body({ schema: UpdateTodoRequestSchema }) body: UpdateTodoRequest,
+  ): Promise<TodoResponse> {
+    return this.todosService.update(id, body);
   }
 
   @Delete(':id')
-  @ZodSerializerDto(DeleteTodoResponseDto)
+  @SerializeOptions({ schema: DeleteTodoResponseSchema })
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<DeleteTodoResponseDto> {
+  ): Promise<DeleteTodoResponse> {
     return this.todosService.remove(id);
   }
 }

@@ -77,9 +77,12 @@ Defined in `turbo.json`:
 
 1. **Define once** in `@repo/contracts` (e.g. `packages/contracts/src/todos.ts`).
 2. **Backend validation & serialization (`@repo/api`)**:
-   - Wrap schemas using `createZodDto()` from `nestjs-zod`.
-   - `ZodValidationPipe` and `ZodSerializerInterceptor` are registered globally in `AppModule`.
-   - Route handlers decorated with `@ZodSerializerDto(...)` enforce response shapes at runtime.
+   - Uses NestJS 12's built-in [Standard Schema](https://standardschema.dev) support; Zod v4 schemas implement it, so no adapter library or DTO classes are needed.
+   - `StandardSchemaValidationPipe` and `StandardSchemaSerializerInterceptor` are registered globally (`src/common/global-providers.ts`, used by `AppModule`).
+   - Requests: a handler names the schema on the param decorator, e.g. `@Body({ schema: CreateTodoRequestSchema }) body: CreateTodoRequest`. The pipe validates against it and passes the parsed value (trimmed, unknown keys stripped) to the handler.
+   - Validation errors: the pipe's `exceptionFactory` throws `RequestValidationException` (a `BadRequestException`), and `AllExceptionsFilter` turns it into a 400 `ApiErrorResponse` whose `message` joins the issues as `path: message; ...`.
+   - The pipe skips any param without a `schema`. `route-schemas.spec.ts` walks every controller in `AppModule` and fails on a `@Body`/`@Query`/`@Param` with neither a schema nor a param-level pipe such as `ParseUUIDPipe`.
+   - Responses: `@SerializeOptions({ schema: TodoResponseSchema })` on each handler runs the return value through the schema, stripping undeclared fields. A response that breaks its schema becomes a 500.
 3. **Frontend validation & typed HTTP (`@repo/web`)**:
    - `src/api/client.ts` exports one shared `ky` instance whose error hook surfaces the API's error `message`. Each `src/api/<entity>.ts` module parses responses against `@repo/contracts` schemas; request bodies are typed by the contracts and validated by the API.
    - TanStack Form consumes Zod v4 schemas directly via Standard Schema validation.
