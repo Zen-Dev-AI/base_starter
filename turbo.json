@@ -7,7 +7,6 @@
     "API_PORT",
     "CORS_ORIGIN",
     "VITE_API_URL",
-    "E2E_DATABASE_URL",
     "CI"
   ],
   "tasks": {

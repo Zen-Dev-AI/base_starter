@@ -40,13 +40,12 @@ Copy-Item apps/web/.env.example apps/web/.env
 
 ### Key Environment Variables
 
-| Variable           | Default                                                     | Description                                                                   |
-| ------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `DATABASE_URL`     | `postgresql://postgres:postgres@localhost:5433/app_db`      | PostgreSQL connection string used by `@repo/db` and `@repo/api`               |
-| `API_PORT`         | `3001`                                                      | Port for the NestJS API server                                                |
-| `CORS_ORIGIN`      | `http://localhost:3000`                                     | Allowed frontend origin (with `credentials: true`)                            |
-| `VITE_API_URL`     | `http://localhost:3001`                                     | Browser-side API base URL for `@repo/web`                                     |
-| `E2E_DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/app_db_test` | Optional. Database used by the Playwright suite; its name must end in `_test` |
+| Variable       | Default                                                | Description                                                     |
+| -------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/app_db` | PostgreSQL connection string used by `@repo/db` and `@repo/api` |
+| `API_PORT`     | `3001`                                                 | Port for the NestJS API server                                  |
+| `CORS_ORIGIN`  | `http://localhost:3000`                                | Allowed frontend origin (with `credentials: true`)              |
+| `VITE_API_URL` | `http://localhost:3001`                                | Browser-side API base URL for `@repo/web`                       |
 
 ## 3. Start PostgreSQL & Run Migrations
 

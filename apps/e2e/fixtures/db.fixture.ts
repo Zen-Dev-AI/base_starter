@@ -18,8 +18,19 @@ export const test = base.extend<DbFixtures>({
     }
   },
   resetDb: async ({ db }, use) => {
+    // Empties every table in the public schema, so new tables need no changes here.
     const reset = async () => {
-      await db.execute(sql`TRUNCATE TABLE todos RESTART IDENTITY CASCADE`);
+      const rows = await db.execute<{ tablename: string }>(
+        sql`select tablename from pg_tables where schemaname = 'public'`,
+      );
+      if (rows.length === 0) {
+        return;
+      }
+      const tables = sql.join(
+        rows.map((r) => sql.identifier(r.tablename)),
+        sql`, `,
+      );
+      await db.execute(sql`truncate table ${tables} restart identity cascade`);
     };
     await use(reset);
   },

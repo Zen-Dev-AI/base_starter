@@ -16,6 +16,8 @@
     "@repo/db": "workspace:*"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "@electric-sql/pglite-socket": "^0.3.2",
     "@playwright/test": "^1.52.0",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^22.0.0",
