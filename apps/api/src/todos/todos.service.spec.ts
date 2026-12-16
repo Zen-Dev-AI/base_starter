@@ -1,123 +1,101 @@
 import { NotFoundException } from '@nestjs/common';
-import type { Database } from '@repo/db';
-import { vi } from 'vitest';
+import { todos } from '@repo/db';
+import { createTestDb, type TestDb } from '@repo/db/testing';
 import { createMockTodoRecord } from './todos.factory.js';
 import { TodosService } from './todos.service.js';
 
-function createMockDb() {
-  const orderBy = vi.fn();
-  const limit = vi.fn();
-  const selectWhere = vi.fn(() => ({ limit }));
-  const from = vi.fn(() => ({ orderBy, where: selectWhere }));
-  const select = vi.fn(() => ({ from }));
+// Runs real SQL against an in-memory Postgres (PGlite) with all migrations
+// applied, so no Docker or running database is needed.
 
-  const insertReturning = vi.fn();
-  const values = vi.fn(() => ({ returning: insertReturning }));
-  const insert = vi.fn(() => ({ values }));
-
-  const updateReturning = vi.fn();
-  const updateWhere = vi.fn(() => ({ returning: updateReturning }));
-  const set = vi.fn(() => ({ where: updateWhere }));
-  const update = vi.fn(() => ({ set }));
-
-  const deleteReturning = vi.fn();
-  const deleteWhere = vi.fn(() => ({ returning: deleteReturning }));
-  const del = vi.fn(() => ({ where: deleteWhere }));
-
-  return {
-    db: { select, insert, update, delete: del } as unknown as Database,
-    mocks: {
-      orderBy,
-      limit,
-      values,
-      insertReturning,
-      set,
-      updateReturning,
-      deleteReturning,
-    },
-  };
-}
+const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 
 describe('TodosService', () => {
-  it('lists todos with ISO-serialized timestamps', async () => {
-    const { db, mocks } = createMockDb();
-    const record = createMockTodoRecord();
-    mocks.orderBy.mockResolvedValue([record]);
+  let testDb: TestDb;
+  let service: TodosService;
 
-    const service = new TodosService(db);
+  beforeAll(async () => {
+    testDb = await createTestDb();
+    service = new TodosService(testDb.db);
+  });
+
+  afterAll(async () => {
+    await testDb.close();
+  });
+
+  beforeEach(async () => {
+    await testDb.reset();
+  });
+
+  it('lists todos newest first with ISO-serialized timestamps', async () => {
+    await testDb.db.insert(todos).values([
+      createMockTodoRecord({
+        id: '11111111-1111-4111-8111-111111111111',
+        title: 'Older',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      }),
+      createMockTodoRecord({
+        id: '22222222-2222-4222-8222-222222222222',
+        title: 'Newer',
+        createdAt: new Date('2026-01-02T00:00:00.000Z'),
+      }),
+    ]);
+
     const result = await service.list();
 
-    expect(result.todos).toEqual([
-      {
-        id: record.id,
-        title: record.title,
-        description: record.description,
-        completed: record.completed,
-        createdAt: '2026-01-01T00:00:00.000Z',
-        updatedAt: '2026-01-01T00:00:00.000Z',
-      },
-    ]);
+    expect(result.todos.map((t) => t.title)).toEqual(['Newer', 'Older']);
+    expect(result.todos[0]?.createdAt).toBe('2026-01-02T00:00:00.000Z');
   });
 
-  it('throws NotFoundException when getById finds no matching todo', async () => {
-    const { db, mocks } = createMockDb();
-    mocks.limit.mockResolvedValue([]);
-
-    const service = new TodosService(db);
-    await expect(service.getById('missing-id')).rejects.toThrow(
-      NotFoundException,
-    );
-  });
-
-  it('normalizes empty description to null on create', async () => {
-    const { db, mocks } = createMockDb();
-    const created = createMockTodoRecord({
-      title: 'Buy milk',
-      description: null,
-    });
-    mocks.insertReturning.mockResolvedValue([created]);
-
-    const service = new TodosService(db);
-    const result = await service.create({
+  it('creates a todo with database defaults and normalizes empty description to null', async () => {
+    const { todo } = await service.create({
       title: 'Buy milk',
       description: '',
     });
 
-    expect(mocks.values).toHaveBeenCalledWith({
+    expect(todo).toMatchObject({
       title: 'Buy milk',
       description: null,
+      completed: false,
     });
-    expect(result.todo.description).toBeNull();
+    expect(todo.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await service.getById(todo.id)).toEqual({ todo });
   });
 
-  it('throws NotFoundException when update matches no row', async () => {
-    const { db, mocks } = createMockDb();
-    mocks.updateReturning.mockResolvedValue([]);
+  it('updates only the provided fields and bumps updatedAt', async () => {
+    const { todo } = await service.create({
+      title: 'Write tests',
+      description: 'With PGlite',
+    });
 
-    const service = new TodosService(db);
-    await expect(
-      service.update('missing-id', { completed: true }),
-    ).rejects.toThrow(NotFoundException);
+    const { todo: updated } = await service.update(todo.id, {
+      completed: true,
+    });
+
+    expect(updated).toMatchObject({
+      title: 'Write tests',
+      description: 'With PGlite',
+      completed: true,
+    });
+    expect(Date.parse(updated.updatedAt)).toBeGreaterThanOrEqual(
+      Date.parse(todo.updatedAt),
+    );
   });
 
   it('removes a todo and returns success with its id', async () => {
-    const { db, mocks } = createMockDb();
-    const todoId = '22222222-2222-4222-8222-222222222222';
-    mocks.deleteReturning.mockResolvedValue([{ id: todoId }]);
+    const { todo } = await service.create({ title: 'Temporary' });
 
-    const service = new TodosService(db);
-    const result = await service.remove(todoId);
-
-    expect(result).toEqual({ success: true, id: todoId });
+    await expect(service.remove(todo.id)).resolves.toEqual({
+      success: true,
+      id: todo.id,
+    });
+    await expect(service.list()).resolves.toEqual({ todos: [] });
   });
 
-  it('throws NotFoundException when remove matches no row', async () => {
-    const { db, mocks } = createMockDb();
-    mocks.deleteReturning.mockResolvedValue([]);
-
-    const service = new TodosService(db);
-    await expect(service.remove('missing-id')).rejects.toThrow(
-      NotFoundException,
-    );
+  it.each([
+    ['getById', () => service.getById(MISSING_ID)],
+    ['update', () => service.update(MISSING_ID, { completed: true })],
+    ['remove', () => service.remove(MISSING_ID)],
+  ])('%s throws NotFoundException for a missing todo', async (_, call) => {
+    await expect(call()).rejects.toThrow(NotFoundException);
   });
 });

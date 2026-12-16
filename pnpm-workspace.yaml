@@ -2,6 +2,26 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+# pglite-socket lists every PGlite extension as a required peer; we use none.
+# Mark them optional so pnpm doesn't auto-install them.
+packageExtensions:
+  '@electric-sql/pglite-socket':
+    peerDependenciesMeta:
+      '@electric-sql/pglite-age':
+        optional: true
+      '@electric-sql/pglite-pgtap':
+        optional: true
+      '@electric-sql/pglite-pg_ivm':
+        optional: true
+      '@electric-sql/pglite-pgvector':
+        optional: true
+      '@electric-sql/pglite-pg_uuidv7':
+        optional: true
+      '@electric-sql/pglite-pg_hashids':
+        optional: true
+      '@electric-sql/pglite-pg_textsearch':
+        optional: true
+
 onlyBuiltDependencies:
   - esbuild
   - lightningcss

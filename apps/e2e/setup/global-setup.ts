@@ -1,24 +1,27 @@
-import { createDb, runMigrations, sql } from '@repo/db';
-import { TEST_DATABASE_NAME, TEST_DATABASE_URL } from './env.js';
+import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { createTestDb } from '@repo/db/testing';
+import { DB_PORT } from './env.js';
 
-/** Creates the test database if it doesn't exist, then applies migrations. */
-export default async function globalSetup(): Promise<void> {
-  const adminUrl = new URL(TEST_DATABASE_URL);
-  adminUrl.pathname = '/postgres';
+/**
+ * Starts a migrated, in-memory Postgres (PGlite) and serves it over TCP so the
+ * API under test and the test fixtures can connect with their normal driver.
+ * It lives for the whole run and is discarded afterwards.
+ */
+export default async function globalSetup(): Promise<() => Promise<void>> {
+  const testDb = await createTestDb();
 
-  const admin = createDb(adminUrl.toString());
-  try {
-    const existing = await admin.db.execute(
-      sql`select 1 from pg_database where datname = ${TEST_DATABASE_NAME}`,
-    );
-    if (existing.length === 0) {
-      await admin.db.execute(
-        sql`create database ${sql.identifier(TEST_DATABASE_NAME)}`,
-      );
-    }
-  } finally {
-    await admin.close();
-  }
+  const server = new PGLiteSocketServer({
+    db: testDb.client,
+    host: '127.0.0.1',
+    port: DB_PORT,
+    // PGlite is single-connection; the server multiplexes clients onto it.
+    // Room for the API's pool (10) plus the fixtures' pool (10).
+    maxConnections: 32,
+  });
+  await server.start();
 
-  await runMigrations(TEST_DATABASE_URL);
+  return async () => {
+    await server.stop();
+    await testDb.close();
+  };
 }

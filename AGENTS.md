@@ -6,7 +6,7 @@ Guidelines for coding agents and contributors working in this monorepo.
 
 - `packages/typescript-config` (`@repo/typescript-config`): Shared `base.json`, `node.json`, and `react-app.json`.
 - `packages/contracts` (`@repo/contracts`): Zod v4 schemas and inferred TypeScript types only. Zero DB or framework dependencies.
-- `packages/db` (`@repo/db`): Drizzle ORM schema, client factory, SQL migrations, and `runMigrations()`.
+- `packages/db` (`@repo/db`): Drizzle ORM schema, client factory, SQL migrations, and `@repo/db/testing` (`createTestDb()`, an in-memory PGlite for tests).
 - `apps/api` (`@repo/api`): NestJS 12 REST API (`nestjs-pino`, `helmet`, Vitest 4; validation via NestJS's built-in Standard Schema support).
 - `apps/web` (`@repo/web`): TanStack Start (Vite 8, React 19, TanStack Router, TanStack Query, TanStack Form, Tailwind CSS v4, `ky`).
 - `apps/e2e` (`@repo/e2e`): Playwright E2E and API contract test suite.

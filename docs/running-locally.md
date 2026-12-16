@@ -165,13 +165,13 @@ pnpm --filter @repo/web start
    ```bash
    pnpm --filter @repo/e2e exec playwright install chromium
    ```
-2. Ensure Postgres is running (`docker compose up -d`) and shared packages are built (`pnpm build`).
+2. Ensure shared packages are built (`pnpm build`). Docker is not needed: the suite runs its own in-memory Postgres (PGlite).
 3. Run the suite:
    ```bash
    pnpm test:e2e
    ```
 
-> **Note:** The suite never touches your dev servers or dev data. It creates and migrates its own database (`app_db_test`), and starts its own API on `:3101` and web app on `:3100`, so it can run while `pnpm dev` is up. Each test truncates `todos` in `app_db_test` only.
+> **Note:** The suite never touches your dev servers or dev data. It uses a throwaway in-memory Postgres (PGlite) on `:5434` and starts its own API on `:3101` and web app on `:3100`, so it can run while `pnpm dev` is up.
 
 For interactive debugging with Playwright's UI runner:
 

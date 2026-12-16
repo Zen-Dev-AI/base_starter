@@ -46,8 +46,7 @@ Use the **Todos CRUD** implementation as a reference template whenever you add a
 
 ## Step 5: Add Playwright E2E Tests (`apps/e2e`)
 
-1. If you added new tables, include them in the `TRUNCATE TABLE ...` statement in `apps/e2e/fixtures/db.fixture.ts`.
-2. Add `apps/e2e/tests/<entity>.spec.ts` covering both the browser user flow and API contract validation with `@repo/contracts`.
+1. Add `apps/e2e/tests/<entity>.spec.ts` covering both the browser user flow and API contract validation with `@repo/contracts`.
    - Reference: `apps/e2e/tests/todos.spec.ts`
 
 ## Step 6: Verify
